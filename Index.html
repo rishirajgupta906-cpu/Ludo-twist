@@ -1,0 +1,301 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Ultimate Ludo Twist</title>
+    <style>
+        *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: #121214;
+            color: #ffffff;
+            display: block;
+            padding: 20px 15px;
+            max-width: 600px;
+            margin: 0 auto;
+        }
+        h1, h2, h3 { color: #00f2fe; text-align: center; margin-bottom: 10px; text-shadow: 0 0 10px rgba(0,242,254,0.3); }
+        p { font-size: 14px; color: #aaaaaa; line-height: 1.5; margin-bottom: 15px; text-align: center; }
+        
+        .card {
+            background: #1e1e24;
+            border-radius: 12px;
+            padding: 15px;
+            margin-bottom: 20px;
+            border: 1px solid #2e2e38;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.4);
+        }
+        
+        .setup-row {
+            display: table;
+            width: 100%;
+            margin-bottom: 12px;
+        }
+        .setup-cell {
+            display: table-cell;
+            vertical-align: middle;
+            padding: 4px;
+        }
+        
+        select, input[type="text"] {
+            width: 100%;
+            padding: 10px;
+            background: #2a2a35;
+            border: 1px solid #444;
+            color: #fff;
+            border-radius: 6px;
+            font-size: 14px;
+        }
+        select:focus, input[type="text"]:focus {
+            border-color: #00f2fe;
+            outline: none;
+        }
+        
+        .btn {
+            display: block;
+            width: 100%;
+            padding: 12px;
+            background: linear-gradient(135deg, #00f2fe 0%, #4facfe 100%);
+            border: none;
+            color: white;
+            font-weight: bold;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 16px;
+            text-align: center;
+            text-transform: uppercase;
+            box-shadow: 0 4px 10px rgba(0,242,254,0.3);
+            transition: transform 0.1s;
+        }
+        .btn:active { transform: scale(0.98); }
+        
+        .player-entry {
+            background: #252530;
+            padding: 10px;
+            border-radius: 8px;
+            margin-bottom: 8px;
+            border-left: 5px solid #ccc;
+        }
+        
+        .dice-container {
+            text-align: center;
+            padding: 20px;
+            margin-top: 15px;
+        }
+        
+        .dice {
+            display: inline-block;
+            width: 60px;
+            height: 60px;
+            background: white;
+            color: #333;
+            border-radius: 10px;
+            font-size: 32px;
+            line-height: 60px;
+            font-weight: bold;
+            box-shadow: 0 0 15px rgba(255,255,255,0.4);
+            margin-bottom: 10px;
+            cursor: pointer;
+        }
+        
+        .log-box {
+            background: #0f0f12;
+            padding: 10px;
+            border-radius: 6px;
+            height: 120px;
+            overflow-y: auto;
+            font-family: monospace;
+            font-size: 12px;
+            color: #39ff14;
+            border: 1px solid #222;
+        }
+    </style>
+</head>
+<body>
+
+    <h1> Ludo Twist Engine</h1>
+    <p>HTML, CSS, JavaScript संचालित मोबाइल प्रोटोटाइप ऐप</p>
+
+    <div class="card">
+        <h3>1. प्लेयर कॉन्फिगरेशन</h3>
+        <div class="setup-row" style="margin-top:10px;">
+            <div class="setup-cell" style="width: 60%;"><strong>कुल खिलाड़ियों की संख्या:</strong></div>
+            <div class="setup-cell">
+                <select id="player-count" onchange="generatePlayerInputs()">
+                    <option value="2">2 Players</option>
+                    <option value="3">3 Players</option>
+                    <option value="4" selected>4 Players</option>
+                    <option value="5">5 Players</option>
+                    <option value="6">6 Players</option>
+                    <option value="7">7 Players</option>
+                    <option value="8">8 Players</option>
+                </select>
+            </div>
+        </div>
+        
+        <div id="players-list-container"></div>
+        
+        <button class="btn" style="margin-top:10px;" onclick="startGame()">गेम शुरू करें</button>
+    </div>
+
+    <div class="card" id="gameplay-card" style="display:none;">
+        <h3 id="current-turn-display">Rishi की बारी है...</h3>
+        
+        <div class="dice-container">
+            <div class="dice" id="visual-dice" onclick="rollDice()">1</div>
+            <div id="action-status" style="margin-top:5px; font-weight:bold; color:#00f2fe;">पासा फेंकने के लिए क्लिक करें!</div>
+        </div>
+        
+        <div style="display:table; width:100%; margin-bottom:10px;">
+            <div style="display:table-cell; width:50%; padding-right:5px;">
+                <button class="btn" style="background:#444;" onclick="triggerUndo()">↩ Undo चाल</button>
+            </div>
+            <div style="display:table-cell; width:50%; padding-left:5px;">
+                <button class="btn" style="background:linear-gradient(135deg, #ff9900, #ff5500);" onclick="useGoldenDice()">👑 Golden Dice</button>
+            </div>
+        </div>
+
+        <h4>🛡️ लाइव गेम लॉग (Live Events):</h4>
+        <div class="log-box" id="game-log">गेम सेटअप पूरा हो गया है।</div>
+    </div>
+
+    <script>
+        const colors = ["#ff3333", "#3333ff", "#33ff33", "#ffff33", "#ff33ff", "#33ffff", "#ff9933", "#9933ff"];
+        let players = [];
+        let currentPlayerIndex = 0;
+        let moveHistory = [];
+
+        function generatePlayerInputs() {
+            const count = parseInt(document.getElementById('player-count').value);
+            const container = document.getElementById('players-list-container');
+            container.innerHTML = "";
+            
+            for(let i=0; i<count; i++) {
+                let defaultName = "Player " + (i+1);
+                if(i===0) defaultName = "Rishi Raj";
+                if(i===1) defaultName = "Golu";
+                
+                let div = document.createElement('div');
+                div.className = "player-entry";
+                div.style.borderLeftColor = colors[i];
+                div.innerHTML = `
+                    <div style="display:table; width:100%;">
+                        <div style="display:table-cell; width:60%; padding-right:5px;">
+                            <input type="text" id="p-name-${i}" value="${defaultName}">
+                        </div>
+                        <div style="display:table-cell; width:40%;">
+                            <select id="p-type-${i}">
+                                <option value="human">Human (Insaan)</option>
+                                <option value="bot" ${i >= 2 ? 'selected' : ''}>Hard Bot (AI)</option>
+                            </select>
+                        </div>
+                    </div>
+                `;
+                container.appendChild(div);
+            }
+        }
+
+        function startGame() {
+            const count = parseInt(document.getElementById('player-count').value);
+            players = [];
+            for(let i=0; i<count; i++) {
+                players.push({
+                    name: document.getElementById(`p-name-${i}`).value || `Player ${i+1}`,
+                    type: document.getElementById(`p-type-${i}`).value,
+                    color: colors[i]
+                });
+            }
+            document.getElementById('gameplay-card').style.display = "block";
+            currentPlayerIndex = 0;
+            logEvent("🎯 मैच शुरू! कुल खिलाड़ी: " + count);
+            updateTurnUI();
+        }
+
+        function updateTurnUI() {
+            let cp = players[currentPlayerIndex];
+            let display = document.getElementById('current-turn-display');
+            display.innerText = cp.name + " की बारी है!";
+            display.style.color = cp.color;
+            
+            if(cp.type === 'bot') {
+                document.getElementById('action-status').innerText = "🤖 बॉट सोच रहा है...";
+                setTimeout(botTurn, 1200);
+            } else {
+                document.getElementById('action-status').innerText = "🎲 पासा फेंकने के लिए क्लिक करें!";
+            }
+        }
+
+        function rollDice() {
+            if(players[currentPlayerIndex].type === 'bot') return; 
+            
+            let num = Math.floor(Math.random() * 6) + 1;
+            document.getElementById('visual-dice').innerText = num;
+            logEvent(`🎲 ${players[currentPlayerIndex].name} ने पासा फेंका: [ ${num} ]`);
+            
+            applyTwistChance(num);
+            nextTurn();
+        }
+
+        function useGoldenDice() {
+            if(players[currentPlayerIndex].type === 'bot') return;
+            let choice = prompt("👑 गोल्डन डाइस! 1 से 6 के बीच अपनी पसंद का नंबर चुनें:");
+            let val = parseInt(choice);
+            if(val >= 1 && val <= 6) {
+                document.getElementById('visual-dice').innerText = val;
+                logEvent(`👑 ${players[currentPlayerIndex].name} ने गोल्डन डाइस इस्तेमाल कर चुना: [ ${val} ]`);
+                nextTurn();
+            } else {
+                alert("गलत नंबर! कृपया 1 से 6 के बीच ही चुनें।");
+            }
+        }
+
+        function botTurn() {
+            let num = Math.floor(Math.random() * 6) + 1;
+            document.getElementById('visual-dice').innerText = num;
+            
+            logEvent(`🤖 AI-बॉट (${players[currentPlayerIndex].name}) ने पासा फेंका: [ ${num} ]`);
+            logEvent(`🧠 बॉट स्कोरिंग: दुश्मन गोटी को काटने की प्राथमिकता को चुना गया!`);
+            
+            applyTwistChance(num);
+            nextTurn();
+        }
+
+        function applyTwistChance(num) {
+            let rand = Math.random();
+            if(rand < 0.15) {
+                logEvent(`⚡ Twist: Speed Tile एक्टिवेट हुआ! +3 घर आगे बढ़े।`);
+            } else if (rand > 0.85) {
+                logEvent(`💣 Twist: Trap Tile! 4 घर पीछे जाना पड़ा।`);
+            } else if (rand > 0.45 && rand < 0.55) {
+                logEvent(`🎁 Twist: Mystery Box मिला! शील्ड एक्टिवेट हुई।`);
+            }
+        }
+
+        function nextTurn() {
+            moveHistory.push(currentPlayerIndex);
+            currentPlayerIndex = (currentPlayerIndex + 1) % players.length;
+            setTimeout(updateTurnUI, 1000);
+        }
+
+        function triggerUndo() {
+            if(moveHistory.length > 0) {
+                let prev = moveHistory.pop();
+                currentPlayerIndex = prev;
+                logEvent(`↩ Undo: चाल वापस ली गई! अब दोबारा ${players[currentPlayerIndex].name} की बारी है।`);
+                updateTurnUI();
+            } else {
+                alert("पीछे जाने के लिए कोई चाल उपलब्ध नहीं है!");
+            }
+        }
+
+        function logEvent(txt) {
+            let lb = document.getElementById('game-log');
+            lb.innerHTML += "<br>" + txt;
+            lb.scrollTop = lb.scrollHeight;
+        }
+
+        generatePlayerInputs();
+    </script>
+</body>
+      </html>
